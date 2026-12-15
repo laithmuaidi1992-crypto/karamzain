@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css">
+<style>
+html,body,#m{margin:0;height:100%;width:100%;background:#E8F0FB;overflow:hidden}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);box-sizing:border-box}
+.home{background:#E11D48}.driver{background:#004AAD;border-radius:50%;transform:none;width:26px;height:26px}
+.maplibregl-ctrl-attrib{font-size:10px}
+</style></head><body><div id="m"></div>
+<script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>
+<script>
+(function(){
+  var o={"mode":"pick","center":{"lat":31.9539,"lng":35.9106},"zoom":13,"pins":[],"interactive":true};
+  function post(m){try{(window.ReactNativeWebView||{postMessage:function(s){window.__last=s}}).postMessage(JSON.stringify(m))}catch(e){}}
+  if(!window.maplibregl){post({t:'error'});return}
+  try{maplibregl.setRTLTextPlugin('https://unpkg.com/@mapbox/mapbox-gl-rtl-text@0.3.0/dist/mapbox-gl-rtl-text.js',true)}catch(e){}
+  var map=new maplibregl.Map({container:'m',style:'https://tiles.openfreemap.org/styles/liberty',center:[o.center.lng,o.center.lat],zoom:o.zoom,
+    interactive:o.interactive,attributionControl:false,dragRotate:false,pitchWithRotate:false,touchPitch:false});
+  map.addControl(new maplibregl.AttributionControl({compact:true}));
+  if(map.touchZoomRotate)map.touchZoomRotate.disableRotation();
+  var marks=[];
+  function draw(pins){
+    marks.forEach(function(m){m.remove()});marks=[];
+    pins.forEach(function(p){
+      var el=document.createElement('div');el.className='pin '+p.kind;
+      marks.push(new maplibregl.Marker({element:el,anchor:p.kind==='home'?'bottom':'center'}).setLngLat([p.lng,p.lat]).addTo(map));
+    });
+    if(pins.length>1){
+      var b=new maplibregl.LngLatBounds();pins.forEach(function(p){b.extend([p.lng,p.lat])});
+      map.fitBounds(b,{padding:60,maxZoom:16,duration:500});
+    }
+  }
+  window.kzPins=function(pins){draw(pins)};
+  window.kzGo=function(lat,lng,zoom){map.easeTo({center:[lng,lat],zoom:zoom||17,duration:450})};
+  map.on('load',function(){draw(o.pins);post({t:'ready'})});
+  map.on('error',function(e){if(!map.loaded())post({t:'error'})});
+  if(o.mode==='pick')map.on('moveend',function(){var c=map.getCenter();post({t:'center',lat:c.lat,lng:c.lng})});
+})();
+</script></body></html>
